@@ -10,6 +10,7 @@ import cx from 'classnames';
 import { v4 as uuidv4 } from 'uuid';
 import { MemberIcon } from '@showdex/components/app';
 import {
+  AdvisorCalc,
   CloseButton,
   FieldCalc,
   PlayerCalc,
@@ -198,6 +199,8 @@ export const Calcdex = ({
             onPress={onCloseOverlay}
           />
         }
+
+        <AdvisorCalc className={styles.advisorCalc} />
 
         <PiconRackSortableContext playerKey={topKey}>
           <PlayerCalc

@@ -1,3 +1,4 @@
+export * from './advisorSlice';
 export * from './calcdexSlice';
 export * from './createStore';
 export * from './hellodexSlice';

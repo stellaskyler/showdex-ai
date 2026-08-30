@@ -1,3 +1,4 @@
+export * from './ShowdexAdvisorSettings';
 export * from './ShowdexAssetBundle';
 export * from './ShowdexBootstrapper';
 export * from './ShowdexCalcdexSettings';

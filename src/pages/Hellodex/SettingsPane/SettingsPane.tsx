@@ -38,9 +38,11 @@ import {
   readClipboardText,
   writeClipboardText,
 } from '@showdex/utils/core';
+import { writeAdvisorApiKey } from '@showdex/utils/advisor/advisorApiKey';
 import { logger, teledex } from '@showdex/utils/debug';
 import { dehydrateSettings, hydrateSettings, possiblyDehydrated } from '@showdex/utils/hydro';
 import { clearPresetsDb } from '@showdex/utils/storage';
+import { AdvisorSettingsPane } from './AdvisorSettingsPane';
 import { AutoFeaturesSettingsPane } from './AutoFeaturesSettingsPane';
 import { CalcdexSettingsPane } from './CalcdexSettingsPane';
 import { GeneralSettingsPane } from './GeneralSettingsPane';
@@ -277,10 +279,17 @@ export const SettingsPane = ({
     const {
       locale: nextLocale,
       calcdex,
+      advisor,
     } = values;
 
     if (nextLocale && settings?.locale !== nextLocale) {
       void i18n.changeLanguage(nextLocale);
+    }
+
+    // the API key lives in its own storage key rather than the dehydrated settings blob (which users copy & share),
+    // so it has to be persisted separately here
+    if ('apiKey' in (advisor || {}) && advisor.apiKey !== settings?.advisor?.apiKey) {
+      writeAdvisorApiKey(advisor.apiKey);
     }
 
     // clear the cache if the user intentionally set preset caching to "never" (i.e., `0` days)
@@ -498,6 +507,8 @@ export const SettingsPane = ({
               />
 
               <HonkdexSettingsPane />
+
+              <AdvisorSettingsPane inBattle={inBattle} />
 
               <div className={styles.notice}>
                 {t('pane.footer.message', 'if you\'re seeing this, this shit broke af fam')}

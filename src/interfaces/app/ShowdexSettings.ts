@@ -1,3 +1,4 @@
+import { type ShowdexAdvisorSettings } from './ShowdexAdvisorSettings';
 import { type ShowdexCalcdexSettings } from './ShowdexCalcdexSettings';
 import { type ShowdexHellodexSettings } from './ShowdexHellodexSettings';
 import { type ShowdexHonkdexSettings } from './ShowdexHonkdexSettings';
@@ -96,6 +97,13 @@ export interface ShowdexSettings {
    * @since 1.2.0
    */
   honkdex: ShowdexHonkdexSettings;
+
+  /**
+   * AI Advisor settings.
+   *
+   * @since 1.4.1
+   */
+  advisor: ShowdexAdvisorSettings;
 
   /**
    * Showdown-specific settings.

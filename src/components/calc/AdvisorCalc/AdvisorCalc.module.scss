@@ -1,0 +1,303 @@
+@use 'config/colors';
+@use 'config/fonts';
+@use 'functions/color';
+@use 'mixins/flex';
+@use 'mixins/font';
+@use 'mixins/spacing';
+@use 'mixins/transition';
+
+.container {
+  @include spacing.padding($x: 12px, $y: 10px);
+  @include spacing.margin($bottom: 8px);
+  @include transition.apply(background-color, border-color);
+  border-radius: 10px;
+  border: 1px solid transparent;
+
+  &.light {
+    background-color: color.alpha(colors.$black, 0.04);
+    border-color: color.alpha(colors.$black, 0.08);
+  }
+
+  &.dark {
+    background-color: color.alpha(colors.$white, 0.06);
+    border-color: color.alpha(colors.$white, 0.1);
+  }
+}
+
+.header {
+  @include flex.row($align: center, $justify: space-between);
+  gap: 8px;
+}
+
+.title {
+  @include flex.row($align: center);
+  @include font.apply(fonts.$primary, ( font-weight: 600 ));
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  gap: 6px;
+
+  .light & {
+    color: color.alpha(colors.$black, 0.64);
+  }
+
+  .dark & {
+    color: color.alpha(colors.$white, 0.64);
+  }
+}
+
+.turn {
+  @include font.apply(fonts.$mono);
+  font-size: 10px;
+  letter-spacing: 0;
+  text-transform: none;
+  opacity: 0.68;
+}
+
+.askButton {
+  @include spacing.padding($x: 12px, $y: 7px);
+  @include font.apply(fonts.$primary, ( font-weight: 600 ));
+  @include transition.apply(background-color, color, opacity);
+  border-radius: 8px;
+  font-size: 12px;
+  white-space: nowrap;
+
+  // comfortably tappable on a phone -- this is the one control that actually gets used mid-battle
+  min-height: 34px;
+
+  .light & {
+    background-color: color.alpha(colors.$blue, 0.16);
+    color: color.shade(colors.$blue, 32%);
+  }
+
+  .dark & {
+    background-color: color.alpha(colors.$blue, 0.24);
+    color: color.tint(colors.$blue, 40%);
+  }
+
+  &.pending {
+    opacity: 0.6;
+  }
+
+  &[disabled] {
+    opacity: 0.4;
+  }
+}
+
+.notice {
+  @include spacing.margin($top: 8px);
+  @include font.apply(fonts.$primary);
+  font-size: 12px;
+  line-height: 1.45;
+
+  .light & {
+    color: color.alpha(colors.$black, 0.56);
+  }
+
+  .dark & {
+    color: color.alpha(colors.$white, 0.56);
+  }
+
+  &.error {
+    .light & {
+      color: color.shade(colors.$red, 24%);
+    }
+
+    .dark & {
+      color: color.tint(colors.$red, 24%);
+    }
+  }
+}
+
+.result {
+  @include spacing.margin($top: 10px);
+}
+
+.action {
+  @include flex.row($align: baseline);
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.actionType {
+  @include font.apply(fonts.$primary, ( font-weight: 600 ));
+  font-size: 10px;
+  letter-spacing: 0.1em;
+
+  .light & {
+    color: color.alpha(colors.$black, 0.48);
+  }
+
+  .dark & {
+    color: color.alpha(colors.$white, 0.48);
+  }
+}
+
+.actionTarget {
+  @include font.apply(fonts.$primary, ( font-weight: 700 ));
+
+  // the whole point of the panel: this should be readable at a glance on a phone mid-battle
+  font-size: 21px;
+  line-height: 1.15;
+
+  .light & {
+    color: color.shade(colors.$blue, 30%);
+  }
+
+  .dark & {
+    color: color.tint(colors.$blue, 46%);
+  }
+}
+
+.tera {
+  @include spacing.padding($x: 6px, $y: 2px);
+  @include font.apply(fonts.$primary, ( font-weight: 700 ));
+  border-radius: 4px;
+  font-size: 9px;
+  letter-spacing: 0.08em;
+
+  .light & {
+    background-color: color.alpha(colors.$pink, 0.16);
+    color: color.shade(colors.$pink, 28%);
+  }
+
+  .dark & {
+    background-color: color.alpha(colors.$pink, 0.24);
+    color: color.tint(colors.$pink, 36%);
+  }
+}
+
+.summary {
+  @include spacing.margin($top: 5px);
+  @include font.apply(fonts.$primary, ( font-weight: 500 ));
+  font-size: 13px;
+  line-height: 1.4;
+
+  .light & {
+    color: color.alpha(colors.$black, 0.84);
+  }
+
+  .dark & {
+    color: color.alpha(colors.$white, 0.84);
+  }
+}
+
+.meta {
+  @include flex.row($align: center);
+  @include spacing.margin($top: 7px);
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.confidence {
+  @include font.apply(fonts.$mono, ( font-weight: 500 ));
+  font-size: 10px;
+
+  &.high {
+    .light & { color: color.shade(colors.$green, 26%); }
+    .dark & { color: color.tint(colors.$green, 24%); }
+  }
+
+  &.medium {
+    .light & { color: color.shade(colors.$orange, 26%); }
+    .dark & { color: color.tint(colors.$orange, 20%); }
+  }
+
+  &.low {
+    .light & { color: color.shade(colors.$red, 22%); }
+    .dark & { color: color.tint(colors.$red, 24%); }
+  }
+}
+
+.usage {
+  @include font.apply(fonts.$mono);
+  font-size: 10px;
+  opacity: 0.5;
+}
+
+.reasoning {
+  @include spacing.margin($top: 8px);
+  @include font.apply(fonts.$primary);
+  font-size: 12px;
+  line-height: 1.5;
+
+  .light & {
+    color: color.alpha(colors.$black, 0.68);
+  }
+
+  .dark & {
+    color: color.alpha(colors.$white, 0.68);
+  }
+}
+
+.detail {
+  @include spacing.margin($top: 6px);
+  @include font.apply(fonts.$primary);
+  font-size: 11.5px;
+  line-height: 1.45;
+
+  .light & {
+    color: color.alpha(colors.$black, 0.6);
+  }
+
+  .dark & {
+    color: color.alpha(colors.$white, 0.6);
+  }
+
+  &.riskDetail {
+    .light & { color: color.alpha(color.shade(colors.$orange, 20%), 0.9); }
+    .dark & { color: color.alpha(color.tint(colors.$orange, 20%), 0.9); }
+  }
+}
+
+.detailLabel {
+  @include spacing.margin($right: 6px);
+  @include font.apply(fonts.$primary, ( font-weight: 600 ));
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.72;
+}
+
+.alternatives {
+  @include spacing.margin($top: 10px);
+  @include spacing.padding($top: 8px);
+
+  .light & {
+    border-top: 1px solid color.alpha(colors.$black, 0.08);
+  }
+
+  .dark & {
+    border-top: 1px solid color.alpha(colors.$white, 0.1);
+  }
+}
+
+.alternative {
+  @include spacing.margin($top: 4px);
+  @include font.apply(fonts.$primary);
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+
+.altTarget {
+  @include spacing.margin($right: 6px);
+  @include font.apply(fonts.$primary, ( font-weight: 600 ));
+
+  .light & {
+    color: color.alpha(colors.$black, 0.74);
+  }
+
+  .dark & {
+    color: color.alpha(colors.$white, 0.74);
+  }
+}
+
+.altWhy {
+  .light & {
+    color: color.alpha(colors.$black, 0.5);
+  }
+
+  .dark & {
+    color: color.alpha(colors.$white, 0.5);
+  }
+}
