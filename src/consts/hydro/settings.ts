@@ -5,6 +5,7 @@
  */
 
 import {
+  type ShowdexAdvisorSettings,
   type ShowdexCalcdexSettings,
   type ShowdexHellodexSettings,
   type ShowdexHonkdexSettings,
@@ -139,6 +140,17 @@ export const DefaultShowdexSettings: ShowdexSettings = {
     includeEotDamage: true,
   },
 
+  advisor: {
+    enabled: false,
+    apiKey: null,
+    model: 'claude-opus-5',
+    effort: 'medium',
+    autoAdvise: false,
+    showReasoning: true,
+    showAlternatives: true,
+    showUsage: false,
+  },
+
   showdown: {
     autoAcceptSheets: false,
   },
@@ -159,6 +171,7 @@ export const DehydratedShowdexSettingsMap: Record<keyof ShowdexSettings, string>
   hellodex: 'hd',
   calcdex: 'cd',
   honkdex: 'kd',
+  advisor: 'ad',
   showdown: 'sd',
 };
 
@@ -273,6 +286,31 @@ export const DehydratedHonkdexSettingsMap: Record<keyof ShowdexHonkdexSettings, 
  * @since 1.2.0
  */
 export const HydratedHonkdexSettingsMap = reverseObjectKv(DehydratedHonkdexSettingsMap);
+
+/**
+ * Opcode mappings for the dehydrated `ShowdexAdvisorSettings`.
+ *
+ * * Note the deliberate absence of `apiKey`: dehydrated settings are meant to be copied & shared between users, so
+ *   the key is stored separately (see `readAdvisorApiKey()`) & never serialized here.
+ *
+ * @since 1.4.1
+ */
+export const DehydratedAdvisorSettingsMap: Record<Exclude<keyof ShowdexAdvisorSettings, 'apiKey'>, string> = {
+  enabled: 'enb',
+  model: 'mdl',
+  effort: 'eff',
+  autoAdvise: 'aad',
+  showReasoning: 'srs',
+  showAlternatives: 'sat',
+  showUsage: 'sus',
+};
+
+/**
+ * Reverse opcode-to-key mappings for the hydrated `ShowdexAdvisorSettings`.
+ *
+ * @since 1.4.1
+ */
+export const HydratedAdvisorSettingsMap = reverseObjectKv(DehydratedAdvisorSettingsMap);
 
 /**
  * Opcode mappings for the dehydrated `ShowdexShowdownSettings`.

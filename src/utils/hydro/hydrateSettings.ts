@@ -2,6 +2,7 @@ import {
   DefaultShowdexSettings,
   DehydratedCalcdexSettingsMap,
   DehydratedShowdexSettingsMap,
+  HydratedAdvisorSettingsMap,
   HydratedCalcdexSettingsMap,
   HydratedHellodexSettingsMap,
   HydratedHonkdexSettingsMap,
@@ -10,6 +11,8 @@ import {
 } from '@showdex/consts/hydro';
 import { type ShowdexSettings, type ShowdexCalcdexSettings } from '@showdex/interfaces/app';
 import { type CalcdexPlayerKey } from '@showdex/interfaces/calc';
+// imported by path (not the barrel) so the Anthropic SDK doesn't get pulled into the settings module graph
+import { readAdvisorApiKey } from '@showdex/utils/advisor/advisorApiKey';
 import { logger } from '@showdex/utils/debug';
 import { getColorScheme } from '@showdex/utils/host';
 import { hydrateHeader } from './hydrateHeader';
@@ -77,6 +80,7 @@ export const hydrateSettings = (
     hellodex: { ...DefaultShowdexSettings.hellodex },
     calcdex: { ...DefaultShowdexSettings.calcdex },
     honkdex: { ...DefaultShowdexSettings.honkdex },
+    advisor: { ...DefaultShowdexSettings.advisor, apiKey: readAdvisorApiKey() },
     showdown: { ...DefaultShowdexSettings.showdown },
   };
 
@@ -230,6 +234,40 @@ export const hydrateSettings = (
           settings.honkdex[hydratedHonkdexKey] = ['y', 'n'].includes(dehydratedHonkdexValue)
             ? hydrateBoolean(dehydratedHonkdexValue)
             : null;
+        });
+
+        break;
+      }
+
+      case DehydratedShowdexSettingsMap.advisor: {
+        const dehydratedAdvisorSettings = dehydratedValue?.split('|') || [];
+
+        if (!dehydratedAdvisorSettings.length) {
+          break;
+        }
+
+        dehydratedAdvisorSettings.forEach((dehydratedAdvisorSetting) => {
+          const [
+            rawDehydratedAdvisorKey,
+            ...dehydratedAdvisorValues
+          ] = dehydratedAdvisorSetting?.split('~') || [];
+
+          const dehydratedAdvisorKey = rawDehydratedAdvisorKey?.toLowerCase();
+
+          if (!dehydratedAdvisorKey) {
+            return;
+          }
+
+          const dehydratedAdvisorValue = dehydratedAdvisorValues.join('~');
+          const hydratedAdvisorKey = HydratedAdvisorSettingsMap[dehydratedAdvisorKey];
+
+          // note that apiKey has no opcode, so it can never come back from here -- it's read from its own storage
+          // key above & left untouched by hydration
+          if (!hydratedAdvisorKey || !(hydratedAdvisorKey in settings.advisor)) {
+            return;
+          }
+
+          settings.advisor[hydratedAdvisorKey] = hydrateValue(dehydratedAdvisorValue);
         });
 
         break;

@@ -27,7 +27,8 @@
   "host_permissions": [
     "https://play.pokemonshowdown.com/*",
     "https://pkmn.github.io/*",
-    "https://bake.dex.tize.io/*"
+    "https://bake.dex.tize.io/*",
+    "https://api.anthropic.com/*"
   ],
 
   "externally_connectable": {

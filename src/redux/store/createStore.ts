@@ -15,6 +15,7 @@ import {
 // import { setupListeners } from '@reduxjs/toolkit/query/react';
 import { logger } from '@showdex/utils/debug';
 import { pkmnApi, showdownApi } from '@showdex/redux/services';
+import { type AdvisorSliceState, advisorSlice } from './advisorSlice';
 import { type CalcdexSliceState, calcdexSlice } from './calcdexSlice';
 import { type HellodexSliceState, hellodexSlice } from './hellodexSlice';
 import { type NotedexSliceState, notedexSlice } from './notedexSlice';
@@ -32,6 +33,7 @@ export interface RootState extends ReturnType<RootStore['getState']> {
   [notedexSlice.name]: NotedexSliceState;
   [calcdexSlice.name]: CalcdexSliceState;
   [teamdexSlice.name]: TeamdexSliceState;
+  [advisorSlice.name]: AdvisorSliceState;
 }
 
 /**
@@ -78,6 +80,7 @@ export const createStore = (
       [notedexSlice.name]: notedexSlice.reducer,
       [calcdexSlice.name]: calcdexSlice.reducer,
       [teamdexSlice.name]: teamdexSlice.reducer,
+      [advisorSlice.name]: advisorSlice.reducer,
     },
 
     // need to disable these default middlewares, otherwise, it'll get wayyy too laggy!

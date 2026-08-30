@@ -1,3 +1,4 @@
+export * from './AdvisorCalc';
 export * from './BattleInfo';
 export * from './CalcdexContext';
 export * from './CalcdexErrorBoundary';

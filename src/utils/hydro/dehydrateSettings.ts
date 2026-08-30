@@ -1,4 +1,5 @@
 import {
+  DehydratedAdvisorSettingsMap,
   DehydratedCalcdexSettingsMap,
   DehydratedHellodexSettingsMap,
   DehydratedHonkdexSettingsMap,
@@ -6,6 +7,7 @@ import {
   DehydratedShowdownSettingsMap,
 } from '@showdex/consts/hydro';
 import {
+  type ShowdexAdvisorSettings,
   type ShowdexCalcdexSettings,
   type ShowdexHellodexSettings,
   type ShowdexHonkdexSettings,
@@ -129,6 +131,7 @@ export const dehydrateSettings = (settings: ShowdexSettings): string => {
     hellodex,
     calcdex,
     honkdex,
+    advisor,
     showdown,
   } = settings;
 
@@ -203,6 +206,25 @@ export const dehydrateSettings = (settings: ShowdexSettings): string => {
   }).filter(Boolean);
 
   output.push(`${DehydratedShowdexSettingsMap.honkdex}:${honkdexOutput.join('|')}`);
+
+  const advisorOutput: string[] = Object.entries(advisor || {}).map(([
+    key,
+    value,
+  ]: [
+    keyof ShowdexAdvisorSettings,
+    ShowdexAdvisorSettings[keyof ShowdexAdvisorSettings],
+  ]) => {
+    // apiKey has no opcode on purpose -- see DehydratedAdvisorSettingsMap
+    const dehydratedKey = DehydratedAdvisorSettingsMap[key as Exclude<keyof ShowdexAdvisorSettings, 'apiKey'>];
+
+    if (!dehydratedKey) {
+      return null;
+    }
+
+    return `${dehydratedKey.toLowerCase()}~${dehydrateValue(value)}`;
+  }).filter(Boolean);
+
+  output.push(`${DehydratedShowdexSettingsMap.advisor}:${advisorOutput.join('|')}`);
 
   const showdownOutput: string[] = Object.entries(showdown || {}).map(([
     key,

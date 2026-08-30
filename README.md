@@ -99,6 +99,47 @@ Officially supported on [**Chrome**](https://chrome.google.com/webstore/detail/d
 
 <br>
 
+## AI Advisor
+
+This fork adds an **AI Advisor** panel to the Calcdex that tells you what to do on the current turn — a move to click or a Pokémon to switch to — with the reasoning behind it.
+
+It's split deliberately into two halves:
+
+1. **The numbers are computed locally, exactly.** Before anything is sent anywhere, `buildAdvisorSnapshot()` runs `@smogon/calc` over every one of your moves against their active, every move they might use against you, and every switch-in you could bring in. That produces real damage rolls and KO chances.
+2. **Only the decision is delegated.** Those exact numbers, plus field state, hazards, speed order and what's been revealed, go to Claude, which picks a line and explains it.
+
+The model is explicitly told to treat the calculated damage as ground truth and never to estimate it itself — LLMs are unreliable at arithmetic and good at judgement, so the split plays to each half's strengths. Responses are constrained with structured outputs, so the UI renders a typed recommendation without defensive parsing.
+
+### Setup
+
+1. Get an API key from [console.anthropic.com](https://console.anthropic.com).
+2. Open Showdex settings → **AI Advisor**.
+3. Turn on **Show AI Advisor** and paste your key.
+
+Nothing is sent until you tap **What do I do?**, unless you turn on **Auto-Ask Each Turn** — convenient, but it bills a request every turn, including the obvious ones.
+
+### About your API key
+
+- Stored on your device only, sent only to `api.anthropic.com`.
+- **Deliberately excluded from dehydrated/exported settings**, since that string is meant to be copied and shared — a key riding along in it would be a key handed to whoever you shared it with. It lives under its own storage key, with a regression test asserting it never appears in dehydrated output.
+- Showdex runs inside Showdown's own page context, so treat the key like one pasted into any web app: **use a dedicated key with a spend limit, not your main one.**
+
+### A note on fair play
+
+This is an *advice* panel. It only ever sees what the Showdown client already shows you — no hidden information — and it does not click anything for you. Automating actual play would violate [Pokémon Showdown's rules](https://pokemonshowdown.com/rules), so it's not something this fork does.
+
+### Where the code lives
+
+| Path | What it is |
+| --- | --- |
+| `src/utils/advisor/buildAdvisorSnapshot.ts` | Turns a `CalcdexBattleState` into the factual, calc-backed snapshot. |
+| `src/utils/advisor/requestAdvice.ts` | The Anthropic client, system prompt & response schema. |
+| `src/redux/store/advisorSlice.ts` | Per-battle advice state, keyed by battle ID. |
+| `src/components/calc/AdvisorCalc/` | The panel & the hook that drives requests. |
+| `src/pages/Hellodex/SettingsPane/AdvisorSettingsPane.tsx` | Settings UI. |
+
+<br>
+
 ## Developer SparkNotes™
 
 > [!NOTE]

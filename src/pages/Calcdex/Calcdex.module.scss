@@ -91,6 +91,15 @@
   }
 }
 
+.advisorCalc {
+  max-width: 448px;
+  @include spacing.mx-auto;
+
+  .overlay:not(.mobile) & {
+    @include spacing.mt(16px);
+  }
+}
+
 .playerCalc {
   .overlay:not(.mobile) & {
     @include spacing.mt(16px);
