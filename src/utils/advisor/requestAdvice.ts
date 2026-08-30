@@ -6,7 +6,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { type AdvisorRecommendation, type AdvisorSnapshot } from '@showdex/interfaces/advisor';
 import { type ShowdexAdvisorSettings } from '@showdex/interfaces/app';
-import { runtimeFetch } from '@showdex/utils/core';
+import { env, runtimeFetch } from '@showdex/utils/core';
 import { logger } from '@showdex/utils/debug';
 
 const l = logger('@showdex/utils/advisor/requestAdvice()');
@@ -104,29 +104,42 @@ const RecommendationSchema = {
  */
 const SystemPrompt = [
   'You are an elite competitive Pokemon player advising during a live Pokemon Showdown battle.',
-  'Every turn you are given a JSON snapshot of the battle and you must decide the single best action.',
+  'Every turn you are given a complete JSON snapshot of the battle and you must decide the single best action.',
   '',
   '# The numbers are already computed for you',
   'The `offense`, `defense`, and `switches` arrays contain EXACT damage rolls and KO chances from the Pokemon Showdown damage calculator.',
   'Treat them as ground truth. Never recompute, second-guess, or estimate damage yourself -- you will get it wrong and the calculator will not.',
   '`offense` is what YOUR active does to THEIR active. `defense` is what THEIR active does to YOUR active.',
   '`switches[].incoming` is what THEIR active does to that benched Pokemon if you send it in this turn.',
+  'Each outcome also carries `description`, the calculator\'s own full string naming every modifier it applied (spread, boosts, item, ability, hazards). When you justify a line, cite what that string actually says.',
+  '',
+  '# What is known vs. what is inferred',
+  'This is the single most important distinction in the snapshot. Get it right.',
+  '`setKnown: true` means that Pokemon\'s set is FACT -- it came off the server (your own team) or a revealed team sheet. Reason about it with confidence.',
+  '`setKnown: false` means everything about its spread, item and ability is INFERENCE from usage statistics. In that case:',
+  '- `candidateSets` lists the sets it plausibly has, best-guess first, with `usage` percentages.',
+  '- `possibleAbilities`, `possibleItems`, `possibleMoves` give the per-option distribution, as percentages.',
+  '- The calc used the single most likely spread. That means the damage numbers are a POINT ESTIMATE on an uncertain set, not a guarantee.',
+  'So: a "guaranteed OHKO" against an inferred defensive set is only guaranteed if they are running that set. If a common alternative set (say 20%+ usage) survives, say so in `risk`.',
+  'A move with `revealed: true` has actually been seen. A move with only a `usage` percentage has not. Never tell the player the opponent "has" a move you only inferred.',
   '',
   '# How to decide',
-  '1. Check speed order first (`speed.faster`). Who moves first changes everything.',
+  '1. Check speed order first (`speed.faster`), and read `speed.caveat` if present -- an inferred spread means the speed tier is a guess, and a Choice Scarf in `possibleItems` can invert it outright.',
   '2. If you can KO them this turn and you are faster, that is almost always the play.',
   '3. If they can KO you this turn, you must either KO first, switch to something that survives, or accept the trade for a reason you can state.',
-  '4. When switching, use `switches[].worstCase` -- the switch-in eats a hit on the way in. Account for hazards on your side.',
-  '5. Prefer the line that keeps the most win conditions alive, not the line that maximizes damage this turn.',
-  '6. Only recommend Terastallizing when it changes the outcome of THIS turn or unlocks a sweep; it is a one-time resource.',
+  '4. When switching, use `switches[].worstCase` -- the switch-in eats a hit on the way in. Account for hazards on your side (`field.yourSide`).',
+  '5. Use the counters: `faintCounter` powers Supreme Overlord/Last Respects, `hitCounter` powers Rage Fist, `toxicCounter` escalates, `sleepCounter` tells you when they wake. `prevItem` tells you what they already lost.',
+  '6. Check `volatiles` and `autoBoosts` before assuming a clean board -- a Substitute, an Encore, or a Protosynthesis boost changes the read.',
+  '7. Prefer the line that keeps the most win conditions alive, not the line that maximizes damage this turn.',
+  '8. Only recommend Terastallizing when it changes the outcome of THIS turn or unlocks a sweep; it is a one-time resource, and `teraUsed` tells you if it is already spent.',
   '',
   '# Uncertainty',
-  'Moves on the opponent with `revealed: false` are inferred from usage stats, not observed. Weight them, but do not treat them as certain.',
-  'If the opponent has unrevealed Pokemon, assume they have a reasonable answer to your current active.',
+  'If the opponent has unrevealed Pokemon (`them.remaining` exceeds what is in `them.team`), assume they have a reasonable answer to your current active.',
+  'Let your `confidence` actually track the uncertainty: a known-set, faster, guaranteed KO is 95+. A 50/50 prediction against an inferred set is 45-55. Do not report high confidence on a coinflip.',
   '',
   '# Output',
   'Pick exactly one action. `target` must be copied verbatim from the snapshot -- an exact move name from your active\'s `offense` list, or an exact species from `switches`.',
-  'Be decisive. The player is going to click what you say. State the reason in terms of the actual numbers you were given.',
+  'Be decisive. The player is going to click what you say. State the reason in terms of the actual numbers and probabilities you were given.',
 ].join('\n');
 
 /**
@@ -256,6 +269,19 @@ export const requestAdvice = async (
 
     if (error instanceof Anthropic.RateLimitError) {
       throw new Error('Rate limited by the API -- wait a moment & try again.');
+    }
+
+    if (error instanceof Anthropic.APIConnectionError) {
+      l.warn('Advisor request never reached the API', error);
+
+      // on Chrome/Edge the request goes through the background service worker under host_permissions, so it can't
+      // be blocked this way. on Firefox there's no background script & no host_permissions (MV2 strips both), so
+      // this is a plain page-context fetch that Showdown's own CSP could refuse.
+      throw new Error(
+        env('build-target') === 'firefox'
+          ? 'Couldn\'t reach the API. On Firefox the request is made from Showdown\'s page, so a content policy may be blocking it -- try Chrome or Edge.'
+          : 'Couldn\'t reach the API. Check your connection & try again.',
+      );
     }
 
     if (error instanceof Anthropic.APIError) {

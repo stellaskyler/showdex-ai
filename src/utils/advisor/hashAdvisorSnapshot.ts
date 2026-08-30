@@ -31,6 +31,14 @@ export const hashAdvisorSnapshot = (
     snapshot.offense,
     snapshot.defense,
     snapshot.switches?.map((s) => [s.index, s.pokemon?.hpPercent, s.worstCase?.damageRange]),
+
+    // a newly-revealed opposing Pokemon (or one taking chip) changes the decision, so fingerprint both teams --
+    // but only on the fields that can actually move the answer, not the whole summary
+    snapshot.you?.team?.map((p) => [p.species, p.hpPercent, p.status]),
+    snapshot.them?.team?.map((p) => [p.species, p.hpPercent, p.status]),
+    snapshot.them?.remaining,
+    snapshot.you?.teraUsed,
+    snapshot.them?.teraUsed,
   ]);
 
   let hash = 0x811c9dc5;

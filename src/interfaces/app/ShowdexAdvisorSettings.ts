@@ -18,6 +18,20 @@ export type ShowdexAdvisorEffort =
   | 'max';
 
 /**
+ * How much battle context gets sent to the model each turn.
+ *
+ * * `'full'` sends everything Showdex knows: candidate sets & usage percentages for every unrevealed Pokemon on
+ *   both benches, per-stat modifier breakdowns, counters, volatiles & the calculator's full description strings.
+ * * `'focused'` keeps all of that for the two active Pokemon & your switch-in options, but slims the benched
+ *   Pokemon down to species/HP/status/known-moves. Roughly halves the per-turn token cost.
+ *
+ * @since 1.4.1
+ */
+export type ShowdexAdvisorContextDepth =
+  | 'full'
+  | 'focused';
+
+/**
  * AI Advisor settings.
  *
  * @since 1.4.1
@@ -58,6 +72,17 @@ export interface ShowdexAdvisorSettings {
    * @since 1.4.1
    */
   effort: ShowdexAdvisorEffort;
+
+  /**
+   * How much battle context to send each turn.
+   *
+   * * Trades token cost against how much the model knows. `'full'` is the default because the set-likelihood data
+   *   is what makes the damage numbers trustworthy against an opponent you can't see.
+   *
+   * @default 'full'
+   * @since 1.4.1
+   */
+  contextDepth: ShowdexAdvisorContextDepth;
 
   /**
    * Whether to automatically request advice as soon as a new turn starts.

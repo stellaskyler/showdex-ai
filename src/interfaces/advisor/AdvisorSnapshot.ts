@@ -6,42 +6,107 @@
 import { type GameType, type GenerationNum } from '@smogon/calc';
 
 /**
+ * A candidate value with the usage percentage backing it.
+ *
+ * * Mirrors `CalcdexPokemonUsageAlt`, flattened into an object so the field names carry meaning in the prompt.
+ *
+ * @example
+ * ```ts
+ * { name: 'Choice Specs', percent: 62.4 }
+ * ```
+ * @since 1.4.1
+ */
+export interface AdvisorUsageAlt {
+  name: string;
+  percent?: number;
+}
+
+/**
+ * One EV spread the opponent might be running, with how often it shows up.
+ *
+ * @since 1.4.1
+ */
+export interface AdvisorSpread {
+  nature?: string;
+  evs?: Record<string, number>;
+  ivs?: Record<string, number>;
+  usage?: number;
+}
+
+/**
+ * A full candidate set for a Pokemon whose actual set we can't see.
+ *
+ * * Sourced from Smogon sets, Showdown usage stats, randbats data, team sheets or the user's Teambuilder.
+ * * This is the part that makes the damage numbers mean anything against an unrevealed opponent -- without it
+ *   we'd be calculating against a guess & reporting it to 1 decimal place.
+ *
+ * @since 1.4.1
+ */
+export interface AdvisorCandidateSet {
+  name?: string;
+
+  /**
+   * Where this set came from -- `'smogon'`, `'usage'`, `'sheet'`, `'server'`, `'storage'`, `'bundle'`, etc.
+   *
+   * * A `'sheet'` or `'server'` source is *known*, not inferred. The model is told to weight it accordingly.
+   *
+   * @since 1.4.1
+   */
+  source?: string;
+
+  /**
+   * How often this set is used, when known.
+   *
+   * @since 1.4.1
+   */
+  usage?: number;
+
+  ability?: string;
+  item?: string;
+  nature?: string;
+  teraTypes?: AdvisorUsageAlt[];
+  moves?: string[];
+  spreads?: AdvisorSpread[];
+  evs?: Record<string, number>;
+  ivs?: Record<string, number>;
+  level?: number;
+}
+
+/**
+ * A single applied stat modifier, i.e., *why* a stat is the number it is.
+ *
+ * @example
+ * ```ts
+ * { label: 'Choice Scarf', from: 'items', modifier: 1.5, prev: 328, value: 492 }
+ * ```
+ * @since 1.4.1
+ */
+export interface AdvisorStatMod {
+  label?: string;
+  from?: string;
+  modifier?: number;
+  swapped?: [string, string];
+  prev?: number;
+  value?: number;
+}
+
+/**
  * Damage & KO outcome for a single move in a single direction.
  *
- * * Every field here is derived from `@smogon/calc` via `calcSmogonMatchup()`, i.e., these are *facts*, not guesses.
- * * The advisor model is explicitly told to treat these as authoritative & never recompute them itself.
+ * * Every field here comes from `@smogon/calc` via `calcSmogonMatchup()` -- these are *facts*, not estimates.
  *
  * @since 1.4.1
  */
 export interface AdvisorMoveOutcome {
-  /**
-   * Name of the move.
-   *
-   * @example 'Close Combat'
-   * @since 1.4.1
-   */
   move: string;
-
-  /**
-   * Move's type, if resolvable from the dex.
-   *
-   * @example 'Fighting'
-   * @since 1.4.1
-   */
   type?: string;
-
-  /**
-   * Move's damage category.
-   *
-   * @example 'Physical'
-   * @since 1.4.1
-   */
   category?: string;
+  basePower?: number;
+  priority?: number;
+  accuracy?: number | true;
 
   /**
-   * Percentage of the defender's max HP this move deals, as a range.
-   *
-   * * `'N/A'` when the move deals no damage (status moves, immunities).
+   * Percentage of the defender's max HP, as a range.
    *
    * @example '84.2% - 99.4%'
    * @since 1.4.1
@@ -57,257 +122,384 @@ export interface AdvisorMoveOutcome {
   koChance?: string;
 
   /**
-   * Whether this move has *already* been revealed in-battle.
+   * The calculator's own full description of the result.
    *
-   * * For the opponent's moves, `false` means we inferred it from a preset/usage stats rather than seeing it.
+   * * Spells out every modifier the calc actually applied -- spreads, boosts, items, abilities, hazards.
+   * * Handed to the model verbatim because it's the most information-dense thing we have.
+   *
+   * @example '252 Atk Weavile Knock Off (97.5 BP) vs. 252 HP / 0 Def Heatran: 144-169 (37.3 - 43.7%) -- guaranteed 2HKO after Stealth Rock'
+   * @since 1.4.1
+   */
+  description?: string;
+
+  recoil?: string;
+  recovery?: string;
+
+  /**
+   * Whether this move has already been revealed in-battle.
+   *
+   * * `false` on an opponent's move means we inferred it from a set/usage stats rather than seeing it.
    *
    * @since 1.4.1
    */
   revealed?: boolean;
+
+  /**
+   * How often this move appears on this species, when inferred rather than revealed.
+   *
+   * @since 1.4.1
+   */
+  usage?: number;
+
+  /**
+   * PP already spent on this move, when we've watched it being used.
+   *
+   * @since 1.4.1
+   */
+  ppUsed?: number;
+
+  /**
+   * Whether the move is currently unusable (Choice-locked, Taunted, Disabled, out of PP).
+   *
+   * @since 1.4.1
+   */
+  disabled?: boolean;
 }
 
 /**
- * Condensed description of a single Pokemon.
+ * Everything Showdex knows about one Pokemon.
  *
  * @since 1.4.1
  */
 export interface AdvisorPokemonSummary {
-  /**
-   * Species forme (not the nickname -- the model should reason about species, not nicknames).
-   *
-   * @example 'Great Tusk'
-   * @since 1.4.1
-   */
   species: string;
+  nickname?: string;
 
   /**
-   * Remaining HP as a percentage of max.
+   * Forme it's currently transformed into (Transform / Imposter / Ditto).
    *
-   * @example 62
    * @since 1.4.1
    */
+  transformedForme?: string;
+
+  level?: number;
+  gender?: string;
+
   hpPercent: number;
-
-  /**
-   * Whether the Pokemon has fainted.
-   *
-   * @since 1.4.1
-   */
+  hp?: number;
+  maxhp?: number;
   fainted?: boolean;
 
-  /**
-   * Current non-volatile status, if any.
-   *
-   * @example 'brn'
-   * @since 1.4.1
-   */
   status?: string;
 
   /**
-   * Currently active types (accounts for Tera & type-changing effects).
+   * Turns spent asleep, for waking-up math.
    *
    * @since 1.4.1
    */
+  sleepCounter?: number;
+
+  /**
+   * Toxic counter, for the escalating poison damage.
+   *
+   * @since 1.4.1
+   */
+  toxicCounter?: number;
+
+  /**
+   * Times this Pokemon has been hit, for Rage Fist / Retaliate style effects.
+   *
+   * @since 1.4.1
+   */
+  hitCounter?: number;
+
+  /**
+   * Allies already fainted, for Supreme Overlord / Last Respects.
+   *
+   * @since 1.4.1
+   */
+  faintCounter?: number;
+
+  /**
+   * Consecutive-use move & its counter (Rollout, Fury Cutter, Echoed Voice).
+   *
+   * @since 1.4.1
+   */
+  chainMove?: string;
+  chainCounter?: number;
+
   types?: string[];
-
-  /**
-   * Tera type, when the Pokemon has already Terastallized.
-   *
-   * @since 1.4.1
-   */
   teraType?: string;
-
-  /**
-   * Whether this Pokemon is currently Terastallized.
-   *
-   * @since 1.4.1
-   */
   terastallized?: boolean;
 
-  /**
-   * Ability, when known.
-   *
-   * @since 1.4.1
-   */
   ability?: string;
+  baseAbility?: string;
 
   /**
-   * Held item, when known.
+   * Whether a conditional ability is currently active (e.g., Flash Fire is lit, Unburden triggered).
    *
    * @since 1.4.1
    */
+  abilityToggled?: boolean;
+
+  /**
+   * Abilities this species can have, with usage percentages when inferred.
+   *
+   * @since 1.4.1
+   */
+  possibleAbilities?: AdvisorUsageAlt[];
+
   item?: string;
 
   /**
-   * Level, when it isn't 100.
+   * Item it used to hold, when one was knocked off / consumed. Often more informative than the current item.
    *
    * @since 1.4.1
    */
-  level?: number;
+  prevItem?: string;
+
+  possibleItems?: AdvisorUsageAlt[];
+
+  nature?: string;
+  baseStats?: Record<string, number>;
+  evs?: Record<string, number>;
+  ivs?: Record<string, number>;
 
   /**
-   * Active stat boosts/drops, omitting neutral stages.
-   *
-   * @example { atk: 2, spe: -1 }
-   * @since 1.4.1
-   */
-  boosts?: Record<string, number>;
-
-  /**
-   * Final calculated stats, after boosts, items, abilities & field effects.
+   * Final stats after every modifier -- boosts, items, abilities, field, status.
    *
    * @since 1.4.1
    */
   stats?: Record<string, number>;
+
+  /**
+   * Why those final stats are what they are, per stat.
+   *
+   * @since 1.4.1
+   */
+  statMods?: Record<string, AdvisorStatMod[]>;
+
+  boosts?: Record<string, number>;
+
+  /**
+   * Boosts applied automatically by an ability/item (Intimidate, Download, Protosynthesis...).
+   *
+   * @since 1.4.1
+   */
+  autoBoosts?: {
+    name: string;
+    boosts?: Record<string, number>;
+    active?: boolean;
+    turn?: number;
+  }[];
+
+  /**
+   * The stat Protosynthesis / Quark Drive is currently boosting.
+   *
+   * @since 1.4.1
+   */
+  boostedStat?: string;
+
+  /**
+   * Moves we know it has, with PP spent where we've been counting.
+   *
+   * @since 1.4.1
+   */
+  moves?: AdvisorMoveOutcome[];
+
+  lastMove?: string;
+
+  /**
+   * Moves it might have, with usage percentages -- only populated when the real set isn't known.
+   *
+   * @since 1.4.1
+   */
+  possibleMoves?: AdvisorUsageAlt[];
+
+  /**
+   * Candidate sets, best-guess first.
+   *
+   * @since 1.4.1
+   */
+  candidateSets?: AdvisorCandidateSet[];
+
+  /**
+   * Active volatile conditions (Substitute, Leech Seed, confusion, Encore, Taunt...).
+   *
+   * @since 1.4.1
+   */
+  volatiles?: string[];
+
+  dmaxable?: boolean;
+  gmaxable?: boolean;
+  useMax?: boolean;
+  useZ?: boolean;
+
+  /**
+   * Whether this Pokemon's set is *known* rather than inferred (your own team, a team sheet, or fully revealed).
+   *
+   * @since 1.4.1
+   */
+  setKnown?: boolean;
 }
 
 /**
- * What the opponent's best move does to one of our benched Pokemon if we switch it in.
+ * Hazards, screens & side-wide effects on one side of the field.
  *
  * @since 1.4.1
  */
-export interface AdvisorSwitchOutcome {
-  /**
-   * The Pokemon being considered as a switch-in.
-   *
-   * @since 1.4.1
-   */
-  pokemon: AdvisorPokemonSummary;
+export interface AdvisorSideSummary {
+  stealthRock?: boolean;
+  spikes?: number;
+  toxicSpikes?: number;
+  stickyWeb?: boolean;
+  reflect?: boolean;
+  lightScreen?: boolean;
+  auroraVeil?: boolean;
+  tailwind?: boolean;
+  leechSeed?: boolean;
+  saltCure?: boolean;
+  protected?: boolean;
+  friendGuard?: boolean;
+  battery?: boolean;
+  powerSpot?: boolean;
+  firePledge?: boolean;
+  grassPledge?: boolean;
+  waterPledge?: boolean;
 
   /**
-   * Index of this Pokemon within the player's party, so the UI can map a recommendation back to a slot.
+   * Ruin-ability counts (Beads of Ruin, Sword of Ruin, Tablets of Ruin, Vessel of Ruin).
    *
    * @since 1.4.1
    */
-  index: number;
+  ruin?: Record<string, number>;
 
   /**
-   * The opponent's most damaging known move against this switch-in, with its damage.
+   * Anything else Showdown reported on this side that isn't broken out above.
    *
    * @since 1.4.1
    */
-  worstCase?: AdvisorMoveOutcome;
-
-  /**
-   * Everything the opponent's active could do to this switch-in.
-   *
-   * @since 1.4.1
-   */
-  incoming?: AdvisorMoveOutcome[];
+  other?: string[];
 }
 
 /**
- * Field conditions relevant to a decision.
+ * Field conditions.
  *
  * @since 1.4.1
  */
 export interface AdvisorFieldSummary {
   weather?: string;
   terrain?: string;
-
-  /**
-   * Hazards & screens on *our* side (i.e., what hurts our switch-ins).
-   *
-   * @since 1.4.1
-   */
-  yourSide?: Record<string, number | boolean>;
-
-  /**
-   * Hazards & screens on the *opponent's* side.
-   *
-   * @since 1.4.1
-   */
-  theirSide?: Record<string, number | boolean>;
+  yourSide?: AdvisorSideSummary;
+  theirSide?: AdvisorSideSummary;
 }
 
 /**
- * A complete, deterministic picture of the current turn, assembled from the `CalcdexBattleState`.
+ * What the opponent's active does to one of our benched Pokemon if we bring it in.
  *
- * * This is the *entire* payload handed to the advisor model -- it never sees raw Showdown state.
- * * Deliberately compact: every field earns its token cost, since this gets sent once per turn.
+ * @since 1.4.1
+ */
+export interface AdvisorSwitchOutcome {
+  pokemon: AdvisorPokemonSummary;
+  index: number;
+
+  /**
+   * Their most damaging option against this switch-in.
+   *
+   * @since 1.4.1
+   */
+  worstCase?: AdvisorMoveOutcome;
+
+  incoming?: AdvisorMoveOutcome[];
+}
+
+/**
+ * One player's full state.
+ *
+ * @since 1.4.1
+ */
+export interface AdvisorPlayerSummary {
+  name?: string;
+
+  /**
+   * Ladder rating, when shown.
+   *
+   * @since 1.4.1
+   */
+  rating?: string | number;
+
+  active: AdvisorPokemonSummary;
+
+  /**
+   * Everything else on the team we know about.
+   *
+   * @since 1.4.1
+   */
+  team: AdvisorPokemonSummary[];
+
+  remaining?: number;
+  teraUsed?: boolean;
+  maxUsed?: boolean;
+}
+
+/**
+ * Everything Showdex knows about the current turn, handed to the advisor model wholesale.
  *
  * @since 1.4.1
  */
 export interface AdvisorSnapshot {
   battleId: string;
   format: string;
+  subFormats?: string[];
   gen: GenerationNum;
   gameType: GameType;
   turn: number;
+  legacy?: boolean;
 
   /**
-   * Notable clauses in effect (Sleep Clause, Species Clause, etc.).
+   * Clauses in effect (Sleep Clause, Species Clause, Terastal, Endless Battle...).
    *
    * @since 1.4.1
    */
   rules?: string[];
 
+  /**
+   * Whether team sheets were revealed for this battle -- if so, both sides' sets are *known*, not guessed.
+   *
+   * @since 1.4.1
+   */
+  teamSheetsRevealed?: boolean;
+
   field: AdvisorFieldSummary;
-
-  you: {
-    name?: string;
-    active: AdvisorPokemonSummary;
-    /**
-     * Pokemon still on the bench & not fainted.
-     *
-     * @since 1.4.1
-     */
-    bench: AdvisorPokemonSummary[];
-    /**
-     * Whether we still have a Tera available to use.
-     *
-     * @since 1.4.1
-     */
-    teraAvailable?: boolean;
-  };
-
-  them: {
-    name?: string;
-    active: AdvisorPokemonSummary;
-    /**
-     * Opponent Pokemon we've seen so far (excluding their active).
-     *
-     * @since 1.4.1
-     */
-    revealed: AdvisorPokemonSummary[];
-    /**
-     * How many Pokemon they have left that haven't fainted.
-     *
-     * @since 1.4.1
-     */
-    remaining?: number;
-    teraAvailable?: boolean;
-  };
+  you: AdvisorPlayerSummary;
+  them: AdvisorPlayerSummary;
 
   /**
-   * What each of our active's moves does to their active.
+   * What each of your active's moves does to their active.
    *
    * @since 1.4.1
    */
   offense: AdvisorMoveOutcome[];
 
   /**
-   * What each of their active's moves does to our active.
+   * What each of their active's moves does to your active.
    *
    * @since 1.4.1
    */
   defense: AdvisorMoveOutcome[];
 
-  /**
-   * Damage our benched Pokemon would take on the switch-in.
-   *
-   * @since 1.4.1
-   */
   switches: AdvisorSwitchOutcome[];
 
-  /**
-   * Resolved speed comparison between the two actives.
-   *
-   * @since 1.4.1
-   */
   speed: {
     yours?: number;
     theirs?: number;
     faster?: 'you' | 'them' | 'tie' | 'unknown';
+
+    /**
+     * Note about why the speed order might not be reliable (unknown EVs, Choice Scarf possibility, Trick Room).
+     *
+     * @since 1.4.1
+     */
+    caveat?: string;
   };
 }

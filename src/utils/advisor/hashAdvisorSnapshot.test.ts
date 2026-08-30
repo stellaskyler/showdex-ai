@@ -13,13 +13,14 @@ const baseSnapshot = (): AdvisorSnapshot => ({
   you: {
     name: 'me',
     active: { species: 'Great Tusk', hpPercent: 100 },
-    bench: [{ species: 'Kingambit', hpPercent: 100 }],
+    team: [{ species: 'Kingambit', hpPercent: 100 }],
+    remaining: 2,
   },
 
   them: {
     name: 'them',
     active: { species: 'Gholdengo', hpPercent: 88 },
-    revealed: [],
+    team: [],
     remaining: 6,
   },
 
@@ -66,12 +67,36 @@ describe('hashAdvisorSnapshot()', () => {
     expect(hashAdvisorSnapshot(next)).not.toBe(hashAdvisorSnapshot(baseSnapshot()));
   });
 
+  it('changes when a new opposing Pokemon is revealed', () => {
+    const next = baseSnapshot();
+
+    next.them.team = [{ species: 'Kingambit', hpPercent: 100 }];
+
+    expect(hashAdvisorSnapshot(next)).not.toBe(hashAdvisorSnapshot(baseSnapshot()));
+  });
+
+  it('changes when a benched Pokemon gets statused', () => {
+    const next = baseSnapshot();
+
+    next.you.team[0].status = 'brn';
+
+    expect(hashAdvisorSnapshot(next)).not.toBe(hashAdvisorSnapshot(baseSnapshot()));
+  });
+
+  it('changes when the opponent burns their Tera', () => {
+    const next = baseSnapshot();
+
+    next.them.teraUsed = true;
+
+    expect(hashAdvisorSnapshot(next)).not.toBe(hashAdvisorSnapshot(baseSnapshot()));
+  });
+
   it('ignores churn that cannot change the decision', () => {
     const next = baseSnapshot();
 
-    // the opponent's bench ordering & our own player name have no bearing on what to click
-    next.them.revealed = [{ species: 'Kingambit', hpPercent: 100 }];
+    // player names & ladder ratings have no bearing on what to click
     next.you.name = 'someone else';
+    next.them.rating = 1830;
 
     expect(hashAdvisorSnapshot(next)).toBe(hashAdvisorSnapshot(baseSnapshot()));
   });

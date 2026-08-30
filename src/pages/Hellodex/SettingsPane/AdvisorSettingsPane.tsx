@@ -148,6 +148,47 @@ export const AdvisorSettingsPane = ({
           }]}
         />
 
+        <Field<ShowdexAdvisorSettings['contextDepth']>
+          name="advisor.contextDepth"
+          component={Segmented}
+          className={styles.field}
+          label={t('advisor.contextDepth.label', 'Context') as React.ReactNode}
+          labelPosition={inBattle ? 'top' : 'left'}
+          options={[{
+            label: 'Full',
+            tooltip: (
+              <div className={styles.tooltipContent}>
+                Sends everything Showdex knows: candidate sets &amp; usage
+                <br />
+                percentages for every unrevealed Pokémon on both benches,
+                <br />
+                stat modifier breakdowns, counters, volatiles &amp; the
+                <br />
+                calculator&apos;s full descriptions.
+                <br />
+                <br />
+                Best advice. Roughly <strong>$0.05/turn</strong> on Opus.
+              </div>
+            ),
+            value: 'full',
+          }, {
+            label: 'Focused',
+            tooltip: (
+              <div className={styles.tooltipContent}>
+                Keeps all of that for the two active Pokémon &amp; your
+                <br />
+                switch-in options, but slims the benched Pokémon down to
+                <br />
+                species, HP, status &amp; known moves.
+                <br />
+                <br />
+                Roughly <strong>half the cost</strong>, slightly worse at long-range planning.
+              </div>
+            ),
+            value: 'focused',
+          }]}
+        />
+
         <Field<ShowdexAdvisorSettings['autoAdvise']>
           name="advisor.autoAdvise"
           component={Switch}
